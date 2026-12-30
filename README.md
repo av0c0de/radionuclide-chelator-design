@@ -7,7 +7,6 @@ A completed proof-of-concept pipeline that generates 100 candidate chelator SMIL
 
 ## Background (project purpose)
 ![](Images/Annotation.png)
-![](Images/Annotation)
 
 Radiopharmaceuticals are drugs that deliver radionuclides to tumors for diagnosis and therapy. Each radiopharmaceutical typically consists of three modules:
 
@@ -46,7 +45,7 @@ This project focused on discovering small-molecule chelators that tightly bind m
 * Molecules must NOT be present in the training set (novelty enforced by canonical SMILES matching).
 * Molecular weight ≤ 500 Da.
 * Synthetic accessibility (SAScore) < 5 (computed per the referenced RDKit-based SAScore implementation).
-* Average pairwise similarity across the final set (Tanimoto on Morgan fingerprints with default parameters) < 0.5.
+* Average pairwise similarity across the final set (Tanimoto on Morgan fingerprints (radius 2, 2048 bits in the updated checker)) < 0.5.
 
 **Metric:** average predicted lgK of the returned 100-molecule selection.
 
@@ -71,8 +70,6 @@ Below are the visual diagrams from the `Images/` directory:
 
 ![](Images/StackingRegressionModel.png)
 
-## Model & architecture
-
 The predictive model used a stacking regressor to improve robustness and capture heterogeneous signal across descriptor types.
 
 **Stacking architecture (implemented):**
@@ -88,8 +85,8 @@ This architecture was trained with cross-validation; we trained three independen
 
 * Distribution of lgK in the training set and target distribution for generated molecules.
 * Descriptor distributions (LogP, MW, H-bond donors/acceptors, topological polar surface area, etc.).
-* Pearson correlation matrix across descriptors and lgK. The correlation analysis is included shows that while no single descriptor fully determines lgK, some descriptors (e.g., lipophilicity-related features) show moderate correlation with binding efficiency. This motivated including both learned token-based features and classical descriptors in the model.
-![](Images/Correlation)
+* Pearson correlation matrix across descriptors and lgK. The correlation analysis shows that while no single descriptor fully determines lgK, some descriptors (e.g., lipophilicity-related features) show moderate correlation with binding efficiency. This motivated including both learned token-based features and classical descriptors in the model.
+![](Images/Correlation.jpg)
 
 ---
 
@@ -101,15 +98,15 @@ This architecture was trained with cross-validation; we trained three independen
 4. Remove molecules that are present in the training set (by canonical SMILES match).
 5. Remove duplicates and canonicalize SMILES.
 6. Enforce diversity: compute pairwise Tanimoto similarities on Morgan fingerprints and greedily select molecules until reaching 100 with average pairwise similarity < 0.5.
-7. Output final list of 100 SMILES with predicted lgK and all calculated properties in `results/final_100.csv`.
+7. Save the final list of 100 SMILES in [`Submits/final.csv`](Submits/final.csv).
 
 ---
 
-## ---
+---
 
 ## Project tree (actual)
 
-Below is the exact project structure and key files present in this repository. Images from `Images/` are referenced in the README and included in the repo.
+Below are the main folders and key files in this repository. Images from `Images/` are referenced in the README and included in the repo.
 
 ```
 All combinations of all tokens/
@@ -123,7 +120,7 @@ Baseline/
   baseline_tune.ipynb
 
 Checker/
-  checker_submit
+  checker_submit.ipynb
   zink_big_len.ipynb
 
 Datasets/
@@ -144,7 +141,7 @@ Generated molecules/
 Images/
   Annotation.png
   Pipeline.jpg
-  Correlation/  (correlation plots folder)
+  Correlation.jpg
   StackingRegressionModel.png
 
 LogP prediction/
@@ -173,7 +170,7 @@ Submits/
   Copy of submit_12.csv
   Copy of submit_13.csv
   Copy of submit_14.csv
-  Copy of submit_100.csv
+  Copy of submit100.csv
   Copy of submit_200.csv
   final.csv
 
@@ -181,6 +178,8 @@ Other files in repo root:
   Information on the binding of a medical radionuclide by various molecules.csv
   LICENSE (MIT)
   README.md
+  requirements.txt
+  .gitignore
 ```
 
 ### Notes on folders
@@ -190,14 +189,22 @@ Other files in repo root:
 * `Checker/`  — validation used for checker-stage evaluation.
 * `Datasets/` — original datasets and ChEMBL/ZINC text files used to build tokenizer and training data.
 * `Generated molecules/` — exploratory generated molecule CSVs (intermediate outputs).
-* `Images/` — visual assets used in README (Pipeline, Stacking model, Correlation). The README references `Images/Pipeline.jpg`, `Images/StackingRegressionModel.png`, and the correlation plots folder.
+* `Images/` — visual assets used in README (Pipeline, Stacking model, Correlation). The README references `Images/Pipeline.jpg`, `Images/StackingRegressionModel.png`, and `Images/Correlation.jpg`.
 
 ---
 
 ## Results & notes
 
-* The pipeline returned 100 chemically valid and diverse SMILES candidates that satisfy the stated constraints. The output CSV contains predicted lgK scores (average of three stacking pipelines) and computed descriptors used for selection.
-* All filtering constraints were applied programmatically; a short validation notebook demonstrates constraint-checking for every selected molecule.
+* The pipeline returned 100 chemically valid and diverse SMILES candidates that satisfy the stated constraints. The output CSV contains the selected SMILES, without a header, predicted lgK scores, or descriptor columns.
+* The checker notebooks demonstrate individual molecule constraints and pairwise similarity calculations. The final CSV is a computational candidate set; binding affinity and synthetic accessibility have not been experimentally confirmed.
+
+---
+
+## Running the notebooks
+
+Clone the repository and open Jupyter from its root or a notebook subdirectory. Install the core dependencies with `pip install -r requirements.txt`. The notebooks use repository-relative paths for the included datasets and models.
+
+Some notebooks require additional inputs or packages: the LogP notebooks require `train.csv` (not included), and use packages such as Gensim, Mol2Vec or Plotly; the LSTM notebook requires TensorFlow and its external training dataset. The stacking notebook uses Mordred; run it to generate `Models/model_4.joblib` before using `Models/Submit_creation.ipynb`. Saved model compatibility depends on the library versions used to train them; the original versions are not recorded. Only load model files from a trusted source.
 
 ---
 

@@ -1,0 +1,12 @@
+# Core notebook dependencies; model compatibility may require original versions.
+jupyter
+numpy
+pandas
+matplotlib
+seaborn
+rdkit
+scikit-learn
+catboost
+xgboost
+joblib
+SmilesPE
